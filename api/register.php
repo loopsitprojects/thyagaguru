@@ -20,8 +20,12 @@ if ($name === '' || mb_strlen($name) > 100) {
     jsonResponse(400, ['message' => 'Enter your name to continue.']);
 }
 
-if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 254)) {
-    jsonResponse(400, ['message' => 'Enter a valid email address.']);
+if ($email !== '') {
+    $isEmail = filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+    $isPhone = preg_match('/^[+\d\s().-]{6,30}$/', $email) === 1;
+    if ((!$isEmail && !$isPhone) || mb_strlen($email) > 254) {
+        jsonResponse(400, ['message' => 'Enter a valid phone number or email address.']);
+    }
 }
 
 try {

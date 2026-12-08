@@ -488,17 +488,18 @@ export default function App() {
             />
 
             <label htmlFor="signup-email">
-              Email <span className="optional">(optional)</span>
+              Phone number or email <span className="optional">(optional)</span>
             </label>
             <input
               id="signup-email"
-              type="email"
+              type="text"
               name="email"
               autoComplete="email"
               maxLength={254}
+              placeholder="Phone number or email"
             />
             <p className="field-note">
-              Share your email if you’d like to be contacted about your video.
+              Share your phone number or email if you’d like to be contacted about your video.
             </p>
 
             <p className="error" role="alert">
