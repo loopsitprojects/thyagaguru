@@ -461,10 +461,6 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
         <small>Total Sign-ups</small>
         <strong><?= $totalRegistrations ?></strong>
       </div>
-      <div class="stat">
-        <small>Completed Video Requests</small>
-        <strong><?= $totalRequests ?></strong>
-      </div>
     </section>
 
     <div class="toolbar">
