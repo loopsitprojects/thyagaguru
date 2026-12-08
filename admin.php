@@ -1,12 +1,129 @@
 <?php
 declare(strict_types=1);
 
+session_start();
+
 require_once __DIR__ . '/api/db.php';
 
 // Override JSON content-type from db.php for HTML rendering
 header('Content-Type: text/html; charset=utf-8');
 
 $pdo = getDb();
+
+// Ensure admin_users table exists and has a default admin account
+$pdo->exec(
+    'CREATE TABLE IF NOT EXISTS admin_users (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        username VARCHAR(100) NOT NULL UNIQUE,
+        password_hash VARCHAR(255) NOT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+);
+
+$adminCount = (int)$pdo->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
+if ($adminCount === 0) {
+    $stmt = $pdo->prepare('INSERT INTO admin_users (username, password_hash) VALUES (:u, :p)');
+    $stmt->execute([
+        ':u' => 'admin',
+        ':p' => password_hash('changeme123', PASSWORD_DEFAULT),
+    ]);
+}
+
+if (isset($_GET['logout'])) {
+    session_destroy();
+    header('Location: /admin');
+    exit;
+}
+
+$loginError = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'login') {
+    $username = trim((string)($_POST['username'] ?? ''));
+    $password = (string)($_POST['password'] ?? '');
+
+    $stmt = $pdo->prepare('SELECT id, username, password_hash FROM admin_users WHERE username = :u LIMIT 1');
+    $stmt->execute([':u' => $username]);
+    $user = $stmt->fetch();
+
+    if ($user && password_verify($password, $user['password_hash'])) {
+        $_SESSION['admin_logged_in'] = true;
+        $_SESSION['admin_id'] = (int)$user['id'];
+        $_SESSION['admin_username'] = $user['username'];
+        header('Location: /admin');
+        exit;
+    }
+    $loginError = 'Invalid username or password.';
+}
+
+if (empty($_SESSION['admin_logged_in'])) {
+    ?>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gifuru Slayer — Admin Login</title>
+  <link rel="icon" href="/favicon.svg" />
+  <style>
+    :root { --bg:#12091c; --panel:#1d102b; --border:rgba(242,198,109,0.22); --gold:#f2c66d; --text:#f7f1e3; --muted:#b9acc8; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:radial-gradient(circle at top,#27133d 0%,var(--bg) 60%); color:var(--text); min-height:100vh; display:grid; place-items:center; padding:1.25rem; }
+    .card { width:min(400px,100%); background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:1.75rem; }
+    h1 { margin:0 0 0.35rem; font-size:1.4rem; color:var(--gold); }
+    p { margin:0 0 1.25rem; color:var(--muted); font-size:0.9rem; }
+    label { display:block; margin:0.75rem 0 0.35rem; font-size:0.9rem; }
+    input { width:100%; padding:0.65rem 0.85rem; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:16px; }
+    button { width:100%; margin-top:1.15rem; padding:0.75rem; border-radius:8px; border:0; background:linear-gradient(135deg,#f2c66d,#d89b32); color:#1a0d26; font-weight:600; font-size:1rem; cursor:pointer; }
+    .err { color:#fca5a5; font-size:0.9rem; margin:0.75rem 0 0; }
+  </style>
+</head>
+<body>
+  <form class="card" method="post" action="/admin">
+    <input type="hidden" name="action" value="login" />
+    <h1>Admin Login</h1>
+    <p>Sign in to manage Gifuru Slayer leads.</p>
+    <label for="username">Username</label>
+    <input id="username" name="username" required autocomplete="username" />
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required autocomplete="current-password" />
+    <?php if ($loginError !== ''): ?>
+      <p class="err"><?= htmlspecialchars($loginError, ENT_QUOTES, 'UTF-8') ?></p>
+    <?php endif; ?>
+    <button type="submit">Sign In</button>
+  </form>
+</body>
+</html>
+    <?php
+    exit;
+}
+
+$credMessage = '';
+$credError = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'update_credentials') {
+    $newUsername = trim((string)($_POST['new_username'] ?? ''));
+    $newPassword = (string)($_POST['new_password'] ?? '');
+
+    if ($newUsername === '' || strlen($newUsername) > 100) {
+        $credError = 'Enter a valid username.';
+    } else {
+        if ($newPassword !== '') {
+            $stmt = $pdo->prepare('UPDATE admin_users SET username = :u, password_hash = :p WHERE id = :id');
+            $stmt->execute([
+                ':u' => $newUsername,
+                ':p' => password_hash($newPassword, PASSWORD_DEFAULT),
+                ':id' => (int)$_SESSION['admin_id'],
+            ]);
+            $credMessage = 'Username and password updated.';
+        } else {
+            $stmt = $pdo->prepare('UPDATE admin_users SET username = :u WHERE id = :id');
+            $stmt->execute([
+                ':u' => $newUsername,
+                ':id' => (int)$_SESSION['admin_id'],
+            ]);
+            $credMessage = 'Username updated.';
+        }
+        $_SESSION['admin_username'] = $newUsername;
+    }
+}
 
 $audioMessage = '';
 $audioError = '';
@@ -262,9 +379,10 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
   <div class="wrap">
     <header>
       <h1>Gifuru Slayer — Lead Dashboard</h1>
-      <div style="display:flex;gap:0.6rem;">
+      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
         <a class="btn" href="/">← Back to Site</a>
         <a class="btn primary" href="/admin?export=csv">Export CSV</a>
+        <a class="btn" href="/admin?logout=1">Logout</a>
       </div>
     </header>
 
@@ -294,6 +412,22 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
         </select>
         <input type="file" name="audio_file" accept="audio/*" required style="color:var(--muted);font-size:0.9rem;" />
         <button class="btn primary" type="submit">Upload Audio</button>
+      </form>
+    </section>
+
+    <section class="table-wrap" style="padding:1.1rem 1.25rem;margin-bottom:1.5rem;">
+      <h2 style="margin:0 0 0.75rem;font-size:1.05rem;color:var(--gold);">Admin Credentials</h2>
+      <?php if ($credMessage !== ''): ?>
+        <p style="margin:0 0 0.75rem;color:#86efac;font-size:0.9rem;"><?= htmlspecialchars($credMessage, ENT_QUOTES, 'UTF-8') ?></p>
+      <?php endif; ?>
+      <?php if ($credError !== ''): ?>
+        <p style="margin:0 0 0.75rem;color:#fca5a5;font-size:0.9rem;"><?= htmlspecialchars($credError, ENT_QUOTES, 'UTF-8') ?></p>
+      <?php endif; ?>
+      <form method="post" action="/admin" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+        <input type="hidden" name="action" value="update_credentials" />
+        <input type="text" name="new_username" value="<?= htmlspecialchars((string)($_SESSION['admin_username'] ?? 'admin'), ENT_QUOTES, 'UTF-8') ?>" placeholder="New username" required style="padding:0.55rem 0.8rem;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);" />
+        <input type="password" name="new_password" placeholder="New password (leave blank to keep)" style="padding:0.55rem 0.8rem;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);" />
+        <button class="btn primary" type="submit">Update Credentials</button>
       </form>
     </section>
 
