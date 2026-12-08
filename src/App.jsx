@@ -14,7 +14,8 @@ const STEPS = [
   { id: "done", label: "Confirmation" },
 ];
 
-const API_BASE = import.meta.env.VITE_API_BASE || "/api";
+const BASE = import.meta.env.BASE_URL;
+const API_BASE = import.meta.env.VITE_API_BASE || `${BASE}api`;
 
 function loadProfile() {
   try {
@@ -260,10 +261,10 @@ export default function App() {
 
   const portraitSrc =
     stage === "welcome"
-      ? "/media/gifuru-welcome.webp"
+      ? `${BASE}media/gifuru-welcome.webp`
       : stage === "details"
-        ? "/media/gifuru-details.webp"
-        : "/media/gifuru-thanks.webp";
+        ? `${BASE}media/gifuru-details.webp`
+        : `${BASE}media/gifuru-thanks.webp`;
 
   const portraitAlt =
     stage === "welcome"
@@ -277,7 +278,7 @@ export default function App() {
       <header className="masthead">
         <span className="wordmark">
           <span className="brand-icon">
-            <img src="/favicon.svg" alt="" />
+            <img src={`${BASE}favicon.svg`} alt="" />
           </span>{" "}
           Gifuru Slayer
         </span>
@@ -312,7 +313,7 @@ export default function App() {
               alt={portraitAlt}
               onError={(e) => {
                 if (!e.currentTarget.src.endsWith("/gifuru-welcome.webp")) {
-                  e.currentTarget.src = "/media/gifuru-welcome.webp";
+                  e.currentTarget.src = `${BASE}media/gifuru-welcome.webp`;
                 }
               }}
               fetchPriority={stage === "welcome" ? "high" : "auto"}
@@ -518,8 +519,8 @@ export default function App() {
         <i />
       </div>
 
-      <audio ref={sitarRef} src="/media/sitar.mp3" preload="auto" loop muted={!soundOn} />
-      <audio ref={voiceRef} src="/media/gifuru-voice.mp3" preload="auto" muted={!soundOn} />
+      <audio ref={sitarRef} src={`${BASE}media/sitar.mp3`} preload="auto" loop muted={!soundOn} />
+      <audio ref={voiceRef} src={`${BASE}media/gifuru-voice.mp3`} preload="auto" muted={!soundOn} />
     </>
   );
 }
