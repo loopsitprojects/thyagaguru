@@ -185,9 +185,22 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     exit;
 }
 
+$tab = ($_GET['tab'] ?? 'leads') === 'settings' ? 'settings' : 'leads';
 $search = trim((string)($_GET['q'] ?? ''));
+$perPage = 20;
+$page = max(1, (int)($_GET['page'] ?? 1));
+$offset = ($page - 1) * $perPage;
 
 if ($search !== '') {
+    $countStmt = $pdo->prepare(
+        'SELECT COUNT(*)
+         FROM registrations r
+         LEFT JOIN video_requests vr ON vr.registration_id = r.id
+         WHERE r.name LIKE :q OR r.email LIKE :q OR vr.visitor_name LIKE :q OR vr.previous_gift LIKE :q'
+    );
+    $countStmt->execute([':q' => '%' . $search . '%']);
+    $totalFiltered = (int)$countStmt->fetchColumn();
+
     $stmt = $pdo->prepare(
         'SELECT r.id AS registration_id, r.name, r.email, vr.id AS request_id,
                 vr.reference_code, vr.visitor_name, vr.previous_gift,
@@ -195,20 +208,37 @@ if ($search !== '') {
          FROM registrations r
          LEFT JOIN video_requests vr ON vr.registration_id = r.id
          WHERE r.name LIKE :q OR r.email LIKE :q OR vr.visitor_name LIKE :q OR vr.previous_gift LIKE :q
-         ORDER BY COALESCE(vr.created_at, r.created_at) DESC'
+         ORDER BY COALESCE(vr.created_at, r.created_at) DESC
+         LIMIT :limit OFFSET :offset'
     );
-    $stmt->execute([':q' => '%' . $search . '%']);
+    $stmt->bindValue(':q', '%' . $search . '%', PDO::PARAM_STR);
+    $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $stmt->execute();
     $leads = $stmt->fetchAll();
 } else {
-    $leads = $pdo->query(
+    $totalFiltered = (int)$pdo->query(
+        'SELECT COUNT(*)
+         FROM registrations r
+         LEFT JOIN video_requests vr ON vr.registration_id = r.id'
+    )->fetchColumn();
+
+    $stmt = $pdo->prepare(
         'SELECT r.id AS registration_id, r.name, r.email, vr.id AS request_id,
                 vr.reference_code, vr.visitor_name, vr.previous_gift,
                 r.created_at AS registered_at, vr.created_at AS requested_at
          FROM registrations r
          LEFT JOIN video_requests vr ON vr.registration_id = r.id
-         ORDER BY COALESCE(vr.created_at, r.created_at) DESC'
-    )->fetchAll();
+         ORDER BY COALESCE(vr.created_at, r.created_at) DESC
+         LIMIT :limit OFFSET :offset'
+    );
+    $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $stmt->execute();
+    $leads = $stmt->fetchAll();
 }
+
+$totalPages = max(1, (int)ceil($totalFiltered / $perPage));
 
 $totalRegistrations = (int)$pdo->query('SELECT COUNT(*) FROM registrations')->fetchColumn();
 $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchColumn();
@@ -386,17 +416,12 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
       </div>
     </header>
 
-    <section class="stats">
-      <div class="stat">
-        <small>Total Sign-ups</small>
-        <strong><?= $totalRegistrations ?></strong>
-      </div>
-      <div class="stat">
-        <small>Completed Video Requests</small>
-        <strong><?= $totalRequests ?></strong>
-      </div>
-    </section>
+    <nav style="display:flex;gap:0.5rem;margin-bottom:1.5rem;border-bottom:1px solid var(--border);padding-bottom:0.75rem;">
+      <a class="btn <?= $tab === 'leads' ? 'primary' : '' ?>" href="/admin?tab=leads">Leads</a>
+      <a class="btn <?= $tab === 'settings' ? 'primary' : '' ?>" href="/admin?tab=settings">Settings</a>
+    </nav>
 
+    <?php if ($tab === 'settings'): ?>
     <section class="table-wrap" style="padding:1.1rem 1.25rem;margin-bottom:1.5rem;">
       <h2 style="margin:0 0 0.75rem;font-size:1.05rem;color:var(--gold);">Update Audio</h2>
       <?php if ($audioMessage !== ''): ?>
@@ -405,7 +430,7 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
       <?php if ($audioError !== ''): ?>
         <p style="margin:0 0 0.75rem;color:#fca5a5;font-size:0.9rem;"><?= htmlspecialchars($audioError, ENT_QUOTES, 'UTF-8') ?></p>
       <?php endif; ?>
-      <form method="post" action="/admin" enctype="multipart/form-data" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+      <form method="post" action="/admin?tab=settings" enctype="multipart/form-data" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
         <select name="audio_target" style="padding:0.55rem 0.8rem;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
           <option value="sitar">Background Music (sitar.mp3)</option>
           <option value="voice">Guru Voice (gifuru-voice.mp3)</option>
@@ -423,20 +448,32 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
       <?php if ($credError !== ''): ?>
         <p style="margin:0 0 0.75rem;color:#fca5a5;font-size:0.9rem;"><?= htmlspecialchars($credError, ENT_QUOTES, 'UTF-8') ?></p>
       <?php endif; ?>
-      <form method="post" action="/admin" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+      <form method="post" action="/admin?tab=settings" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
         <input type="hidden" name="action" value="update_credentials" />
         <input type="text" name="new_username" value="<?= htmlspecialchars((string)($_SESSION['admin_username'] ?? 'admin'), ENT_QUOTES, 'UTF-8') ?>" placeholder="New username" required style="padding:0.55rem 0.8rem;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);" />
         <input type="password" name="new_password" placeholder="New password (leave blank to keep)" style="padding:0.55rem 0.8rem;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);" />
         <button class="btn primary" type="submit">Update Credentials</button>
       </form>
     </section>
+    <?php else: ?>
+    <section class="stats">
+      <div class="stat">
+        <small>Total Sign-ups</small>
+        <strong><?= $totalRegistrations ?></strong>
+      </div>
+      <div class="stat">
+        <small>Completed Video Requests</small>
+        <strong><?= $totalRequests ?></strong>
+      </div>
+    </section>
 
     <div class="toolbar">
       <form class="search-form" method="get" action="/admin">
-        <input type="search" name="q" value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>" placeholder="Search name, email, or gift…" />
+        <input type="hidden" name="tab" value="leads" />
+        <input type="search" name="q" value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>" placeholder="Search name, phone/email, or gift…" />
         <button class="btn" type="submit">Search</button>
         <?php if ($search !== ''): ?>
-          <a class="btn" href="/admin">Clear</a>
+          <a class="btn" href="/admin?tab=leads">Clear</a>
         <?php endif; ?>
       </form>
     </div>
@@ -446,7 +483,7 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
         <thead>
           <tr>
             <th>Name</th>
-            <th>Email</th>
+            <th>Phone / Email</th>
             <th>Previous Gift</th>
             <th>Reference</th>
             <th>Status</th>
@@ -487,6 +524,21 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
         </tbody>
       </table>
     </div>
+
+    <?php if ($totalPages > 1): ?>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1rem;flex-wrap:wrap;gap:0.5rem;">
+        <span style="color:var(--muted);font-size:0.9rem;">Page <?= $page ?> of <?= $totalPages ?> (<?= $totalFiltered ?> leads)</span>
+        <div style="display:flex;gap:0.5rem;">
+          <?php if ($page > 1): ?>
+            <a class="btn" href="/admin?tab=leads&page=<?= $page - 1 ?><?= $search !== '' ? '&q=' . urlencode($search) : '' ?>">← Previous</a>
+          <?php endif; ?>
+          <?php if ($page < $totalPages): ?>
+            <a class="btn" href="/admin?tab=leads&page=<?= $page + 1 ?><?= $search !== '' ? '&q=' . urlencode($search) : '' ?>">Next →</a>
+          <?php endif; ?>
+        </div>
+      </div>
+    <?php endif; ?>
+    <?php endif; ?>
   </div>
 </body>
 </html>
