@@ -28,13 +28,19 @@ function getJsonBody(): array
     return is_array($decoded) ? $decoded : [];
 }
 
+function envVar(string $key, string $default): string
+{
+    $val = $_SERVER[$key] ?? $_ENV[$key] ?? getenv($key);
+    return ($val !== false && $val !== null && $val !== '') ? (string)$val : $default;
+}
+
 function getDb(): PDO
 {
-    $host = getenv('DB_HOST') ?: '127.0.0.1';
-    $port = getenv('DB_PORT') ?: '3306';
-    $name = getenv('DB_NAME') ?: 'thyagaguru';
-    $user = getenv('DB_USER') ?: 'root';
-    $pass = getenv('DB_PASS') ?: '';
+    $host = envVar('DB_HOST', '127.0.0.1');
+    $port = envVar('DB_PORT', '3306');
+    $name = envVar('DB_NAME', 'thyagaguru');
+    $user = envVar('DB_USER', 'root');
+    $pass = envVar('DB_PASS', '');
 
     $dsn = "mysql:host={$host};port={$port};dbname={$name};charset=utf8mb4";
     return new PDO($dsn, $user, $pass, [
