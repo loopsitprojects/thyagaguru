@@ -56,6 +56,7 @@ export default function App() {
   const [curtainState, setCurtainState] = useState("idle");
   const [profile, setProfile] = useState(null);
   const [visitorName, setVisitorName] = useState("");
+  const [giftGiver, setGiftGiver] = useState("");
   const [previousGift, setPreviousGift] = useState("");
   const [reference, setReference] = useState("");
   const [soundOn, setSoundOn] = useState(true);
@@ -212,8 +213,8 @@ export default function App() {
     e.preventDefault();
     if (isSubmitting || !profile) return;
 
-    if (!visitorName.trim() || !previousGift.trim()) {
-      setDetailsError("Enter your name and last year’s gift to continue.");
+    if (!visitorName.trim() || !giftGiver.trim() || !previousGift.trim()) {
+      setDetailsError("Please fill in all fields to continue.");
       return;
     }
 
@@ -227,8 +228,9 @@ export default function App() {
       const { response, result } = await postJson(`${API_BASE}/request.php`, {
         id: requestIdRef.current,
         registrationId: profile.id,
-        name: visitorName,
-        previousGift,
+        name: visitorName.trim(),
+        giftGiver: giftGiver.trim(),
+        previousGift: previousGift.trim(),
       });
 
       if (response.status === 404) {
@@ -251,6 +253,7 @@ export default function App() {
   }
 
   function handleBackToStart() {
+    setGiftGiver("");
     setPreviousGift("");
     setReference("");
     setDetailsError("");
@@ -387,21 +390,28 @@ export default function App() {
                 name="visitor-name"
                 autoComplete="name"
                 required
-                maxLength={100}
+                maxLength={15}
                 value={visitorName}
                 onChange={(e) => setVisitorName(e.target.value)}
               />
 
-              <label htmlFor="previous-gift">
-                What did the same gift giver give you last year?
-              </label>
-              <textarea
+              <label htmlFor="gift-giver">Who gave you the gift last year?</label>
+              <input
+                id="gift-giver"
+                name="gift-giver"
+                required
+                maxLength={15}
+                value={giftGiver}
+                onChange={(e) => setGiftGiver(e.target.value)}
+              />
+
+              <label htmlFor="previous-gift">What was the gift?</label>
+              <input
                 id="previous-gift"
                 name="previous-gift"
                 required
-                maxLength={500}
-                rows={3}
-                placeholder="A mug, a book, a surprise you still talk about…"
+                maxLength={20}
+                placeholder="A mug, a book…"
                 value={previousGift}
                 onChange={(e) => setPreviousGift(e.target.value)}
               />
