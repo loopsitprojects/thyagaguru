@@ -486,14 +486,13 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
             <th>Phone / Email</th>
             <th>Previous Gift</th>
             <th>Reference</th>
-            <th>Status</th>
             <th>Date</th>
           </tr>
         </thead>
         <tbody>
           <?php if (count($leads) === 0): ?>
             <tr>
-              <td colspan="6" class="empty">No leads captured yet.</td>
+              <td colspan="5" class="empty">No leads captured yet.</td>
             </tr>
           <?php else: ?>
             <?php foreach ($leads as $lead): ?>
@@ -510,13 +509,6 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
                 <td><?= $lead['email'] ? htmlspecialchars($lead['email'], ENT_QUOTES, 'UTF-8') : '<span style="color:var(--muted)">—</span>' ?></td>
                 <td><?= $lead['previous_gift'] ? htmlspecialchars($lead['previous_gift'], ENT_QUOTES, 'UTF-8') : '<span style="color:var(--muted)">Not submitted yet</span>' ?></td>
                 <td class="ref"><?= htmlspecialchars($refCode, ENT_QUOTES, 'UTF-8') ?></td>
-                <td>
-                  <?php if ($hasRequest): ?>
-                    <span class="badge done">Completed</span>
-                  <?php else: ?>
-                    <span class="badge pending">Signed up</span>
-                  <?php endif; ?>
-                </td>
                 <td style="color:var(--muted);white-space:nowrap;"><?= htmlspecialchars($date, ENT_QUOTES, 'UTF-8') ?></td>
               </tr>
             <?php endforeach; ?>
