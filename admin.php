@@ -29,9 +29,11 @@ if ($adminCount === 0) {
     ]);
 }
 
+$adminBase = strtok($_SERVER['REQUEST_URI'], '?') ?: 'admin';
+
 if (isset($_GET['logout'])) {
     session_destroy();
-    header('Location: /admin');
+    header('Location: ' . $adminBase);
     exit;
 }
 
@@ -48,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $_SESSION['admin_logged_in'] = true;
         $_SESSION['admin_id'] = (int)$user['id'];
         $_SESSION['admin_username'] = $user['username'];
-        header('Location: /admin');
+        header('Location: ' . $adminBase);
         exit;
     }
     $loginError = 'Invalid username or password.';
@@ -77,7 +79,7 @@ if (empty($_SESSION['admin_logged_in'])) {
   </style>
 </head>
 <body>
-  <form class="card" method="post" action="/admin">
+  <form class="card" method="post" action="">
     <input type="hidden" name="action" value="login" />
     <h1>Admin Login</h1>
     <p>Sign in to manage Gifuru Slayer leads.</p>
@@ -410,15 +412,15 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
     <header>
       <h1>Gifuru Slayer — Lead Dashboard</h1>
       <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
-        <a class="btn" href="/">← Back to Site</a>
-        <a class="btn primary" href="/admin?export=csv">Export CSV</a>
-        <a class="btn" href="/admin?logout=1">Logout</a>
+        <a class="btn" href="./">← Back to Site</a>
+        <a class="btn primary" href="?export=csv">Export CSV</a>
+        <a class="btn" href="?logout=1">Logout</a>
       </div>
     </header>
 
     <nav style="display:flex;gap:0.5rem;margin-bottom:1.5rem;border-bottom:1px solid var(--border);padding-bottom:0.75rem;">
-      <a class="btn <?= $tab === 'leads' ? 'primary' : '' ?>" href="/admin?tab=leads">Leads</a>
-      <a class="btn <?= $tab === 'settings' ? 'primary' : '' ?>" href="/admin?tab=settings">Settings</a>
+      <a class="btn <?= $tab === 'leads' ? 'primary' : '' ?>" href="?tab=leads">Leads</a>
+      <a class="btn <?= $tab === 'settings' ? 'primary' : '' ?>" href="?tab=settings">Settings</a>
     </nav>
 
     <?php if ($tab === 'settings'): ?>
@@ -430,7 +432,7 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
       <?php if ($audioError !== ''): ?>
         <p style="margin:0 0 0.75rem;color:#fca5a5;font-size:0.9rem;"><?= htmlspecialchars($audioError, ENT_QUOTES, 'UTF-8') ?></p>
       <?php endif; ?>
-      <form method="post" action="/admin?tab=settings" enctype="multipart/form-data" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+      <form method="post" action="?tab=settings" enctype="multipart/form-data" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
         <select name="audio_target" style="padding:0.55rem 0.8rem;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
           <option value="sitar">Background Music (sitar.mp3)</option>
           <option value="voice">Guru Voice (gifuru-voice.mp3)</option>
@@ -448,7 +450,7 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
       <?php if ($credError !== ''): ?>
         <p style="margin:0 0 0.75rem;color:#fca5a5;font-size:0.9rem;"><?= htmlspecialchars($credError, ENT_QUOTES, 'UTF-8') ?></p>
       <?php endif; ?>
-      <form method="post" action="/admin?tab=settings" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+      <form method="post" action="?tab=settings" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
         <input type="hidden" name="action" value="update_credentials" />
         <input type="text" name="new_username" value="<?= htmlspecialchars((string)($_SESSION['admin_username'] ?? 'admin'), ENT_QUOTES, 'UTF-8') ?>" placeholder="New username" required style="padding:0.55rem 0.8rem;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);" />
         <input type="password" name="new_password" placeholder="New password (leave blank to keep)" style="padding:0.55rem 0.8rem;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);" />
@@ -464,12 +466,12 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
     </section>
 
     <div class="toolbar">
-      <form class="search-form" method="get" action="/admin">
+      <form class="search-form" method="get" action="">
         <input type="hidden" name="tab" value="leads" />
         <input type="search" name="q" value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>" placeholder="Search name, phone/email, or gift…" />
         <button class="btn" type="submit">Search</button>
         <?php if ($search !== ''): ?>
-          <a class="btn" href="/admin?tab=leads">Clear</a>
+          <a class="btn" href="?tab=leads">Clear</a>
         <?php endif; ?>
       </form>
     </div>
@@ -518,10 +520,10 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
         <span style="color:var(--muted);font-size:0.9rem;">Page <?= $page ?> of <?= $totalPages ?> (<?= $totalFiltered ?> leads)</span>
         <div style="display:flex;gap:0.5rem;">
           <?php if ($page > 1): ?>
-            <a class="btn" href="/admin?tab=leads&page=<?= $page - 1 ?><?= $search !== '' ? '&q=' . urlencode($search) : '' ?>">← Previous</a>
+            <a class="btn" href="?tab=leads&page=<?= $page - 1 ?><?= $search !== '' ? '&q=' . urlencode($search) : '' ?>">← Previous</a>
           <?php endif; ?>
           <?php if ($page < $totalPages): ?>
-            <a class="btn" href="/admin?tab=leads&page=<?= $page + 1 ?><?= $search !== '' ? '&q=' . urlencode($search) : '' ?>">Next →</a>
+            <a class="btn" href="?tab=leads&page=<?= $page + 1 ?><?= $search !== '' ? '&q=' . urlencode($search) : '' ?>">Next →</a>
           <?php endif; ?>
         </div>
       </div>
