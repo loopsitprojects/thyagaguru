@@ -9,23 +9,21 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $body = getJsonBody();
 $id = trim((string)($body['id'] ?? ''));
-$name = trim((string)($body['name'] ?? ''));
 $email = trim((string)($body['email'] ?? ''));
+$name = trim((string)($body['name'] ?? $email));
 
 if ($id === '' || strlen($id) > 36) {
     jsonResponse(400, ['message' => 'Invalid registration ID.']);
 }
 
-if ($name === '' || mb_strlen($name) > 100) {
-    jsonResponse(400, ['message' => 'Enter your name to continue.']);
+if ($email === '') {
+    jsonResponse(400, ['message' => 'Enter your phone number or email to continue.']);
 }
 
-if ($email !== '') {
-    $isEmail = filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
-    $isPhone = preg_match('/^[+\d\s().-]{6,30}$/', $email) === 1;
-    if ((!$isEmail && !$isPhone) || mb_strlen($email) > 254) {
-        jsonResponse(400, ['message' => 'Enter a valid phone number or email address.']);
-    }
+$isEmail = filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+$isPhone = preg_match('/^[+\d\s().-]{6,30}$/', $email) === 1;
+if ((!$isEmail && !$isPhone) || mb_strlen($email) > 254) {
+    jsonResponse(400, ['message' => 'Enter a valid phone number or email address.']);
 }
 
 try {

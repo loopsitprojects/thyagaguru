@@ -170,11 +170,10 @@ export default function App() {
     if (isSubmitting) return;
 
     const formData = new FormData(e.currentTarget);
-    const name = String(formData.get("name") ?? "").trim();
-    const email = String(formData.get("email") ?? "").trim();
+    const contact = String(formData.get("email") ?? "").trim();
 
-    if (!name) {
-      setSignupError("Enter your name to continue.");
+    if (!contact) {
+      setSignupError("Enter your phone number or email to continue.");
       return;
     }
 
@@ -187,8 +186,8 @@ export default function App() {
     try {
       const { response, result } = await postJson(`${API_BASE}/register.php`, {
         id: registrationIdRef.current,
-        name,
-        email,
+        name: contact,
+        email: contact,
       });
 
       if (!response.ok) {
@@ -196,9 +195,9 @@ export default function App() {
         return;
       }
 
-      const nextProfile = { id: registrationIdRef.current, name };
+      const nextProfile = { id: registrationIdRef.current, name: "" };
       setProfile(nextProfile);
-      setVisitorName(name);
+      setVisitorName("");
       saveProfile(nextProfile);
       dialogRef.current?.close();
       transitionTo("details");
@@ -476,31 +475,21 @@ export default function App() {
             <span />
           </div>
           <h2 id="signup-heading">Sign up</h2>
-          <p className="signup-note">First, tell Gifuru what to call you.</p>
+          <p className="signup-note">First, share your phone number or email.</p>
           <form onSubmit={handleSignupSubmit}>
-            <label htmlFor="signup-name">Your name</label>
-            <input
-              id="signup-name"
-              name="name"
-              autoComplete="name"
-              maxLength={100}
-              required
-              autoFocus
-            />
-
-            <label htmlFor="signup-email">
-              Phone number or email <span className="optional">(optional)</span>
-            </label>
+            <label htmlFor="signup-email">Phone number or email</label>
             <input
               id="signup-email"
               type="text"
               name="email"
               autoComplete="email"
               maxLength={254}
+              required
+              autoFocus
               placeholder="Phone number or email"
             />
             <p className="field-note">
-              Share your phone number or email if you’d like to be contacted about your video.
+              We’ll use this to contact you about your personalized video.
             </p>
 
             <p className="error" role="alert">
