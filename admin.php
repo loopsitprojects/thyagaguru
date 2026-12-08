@@ -10,6 +10,12 @@ header('Content-Type: text/html; charset=utf-8');
 
 $pdo = getDb();
 
+// Ensure gift_giver column exists
+$colCheck = $pdo->query("SHOW COLUMNS FROM video_requests LIKE 'gift_giver'")->fetch();
+if (!$colCheck) {
+    $pdo->exec("ALTER TABLE video_requests ADD COLUMN gift_giver VARCHAR(15) NULL AFTER visitor_name");
+}
+
 // Ensure admin_users table exists and has a default admin account
 $pdo->exec(
     'CREATE TABLE IF NOT EXISTS admin_users (
@@ -203,11 +209,11 @@ if ($search !== '') {
 
     $stmt = $pdo->prepare(
         'SELECT r.id AS registration_id, r.name, r.email, vr.id AS request_id,
-                vr.reference_code, vr.visitor_name, vr.previous_gift,
+                vr.reference_code, vr.visitor_name, vr.gift_giver, vr.previous_gift,
                 r.created_at AS registered_at, vr.created_at AS requested_at
          FROM registrations r
          LEFT JOIN video_requests vr ON vr.registration_id = r.id
-         WHERE r.name LIKE :q OR r.email LIKE :q OR vr.visitor_name LIKE :q OR vr.previous_gift LIKE :q
+         WHERE r.name LIKE :q OR r.email LIKE :q OR vr.visitor_name LIKE :q OR vr.gift_giver LIKE :q OR vr.previous_gift LIKE :q
          ORDER BY COALESCE(vr.created_at, r.created_at) DESC
          LIMIT :limit OFFSET :offset'
     );
@@ -225,7 +231,7 @@ if ($search !== '') {
 
     $stmt = $pdo->prepare(
         'SELECT r.id AS registration_id, r.name, r.email, vr.id AS request_id,
-                vr.reference_code, vr.visitor_name, vr.previous_gift,
+                vr.reference_code, vr.visitor_name, vr.gift_giver, vr.previous_gift,
                 r.created_at AS registered_at, vr.created_at AS requested_at
          FROM registrations r
          LEFT JOIN video_requests vr ON vr.registration_id = r.id
@@ -480,8 +486,8 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
           <tr>
             <th>Name</th>
             <th>Phone / Email</th>
+            <th>Gift Giver</th>
             <th>Previous Gift</th>
-            <th>Reference</th>
             <th>Date</th>
           </tr>
         </thead>
@@ -503,8 +509,8 @@ $totalRequests = (int)$pdo->query('SELECT COUNT(*) FROM video_requests')->fetchC
               <tr>
                 <td><strong><?= htmlspecialchars($displayName, ENT_QUOTES, 'UTF-8') ?></strong></td>
                 <td><?= $lead['email'] ? htmlspecialchars($lead['email'], ENT_QUOTES, 'UTF-8') : '<span style="color:var(--muted)">—</span>' ?></td>
+                <td><?= !empty($lead['gift_giver']) ? htmlspecialchars($lead['gift_giver'], ENT_QUOTES, 'UTF-8') : '<span style="color:var(--muted)">—</span>' ?></td>
                 <td><?= $lead['previous_gift'] ? htmlspecialchars($lead['previous_gift'], ENT_QUOTES, 'UTF-8') : '<span style="color:var(--muted)">Not submitted yet</span>' ?></td>
-                <td class="ref"><?= htmlspecialchars($refCode, ENT_QUOTES, 'UTF-8') ?></td>
                 <td style="color:var(--muted);white-space:nowrap;"><?= htmlspecialchars($date, ENT_QUOTES, 'UTF-8') ?></td>
               </tr>
             <?php endforeach; ?>
