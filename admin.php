@@ -29,11 +29,9 @@ if ($adminCount === 0) {
     ]);
 }
 
-$adminBase = strtok($_SERVER['REQUEST_URI'], '?') ?: 'admin';
-
 if (isset($_GET['logout'])) {
     session_destroy();
-    header('Location: ' . $adminBase);
+    header('Location: admin');
     exit;
 }
 
@@ -50,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $_SESSION['admin_logged_in'] = true;
         $_SESSION['admin_id'] = (int)$user['id'];
         $_SESSION['admin_username'] = $user['username'];
-        header('Location: ' . $adminBase);
+        header('Location: admin');
         exit;
     }
     $loginError = 'Invalid username or password.';
