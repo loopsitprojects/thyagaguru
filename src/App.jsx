@@ -384,7 +384,9 @@ export default function App() {
           >
             <h2 id="form-heading">Tell Gifuru about last year</h2>
             <form onSubmit={handleDetailsSubmit}>
-              <label htmlFor="visitor-name">Your name</label>
+              <label htmlFor="visitor-name">
+                Your name <span className="optional">({visitorName.length}/15)</span>
+              </label>
               <input
                 id="visitor-name"
                 name="visitor-name"
@@ -395,7 +397,10 @@ export default function App() {
                 onChange={(e) => setVisitorName(e.target.value)}
               />
 
-              <label htmlFor="gift-giver">Who gave you the gift last year?</label>
+              <label htmlFor="gift-giver">
+                Who gave you the gift last year?{" "}
+                <span className="optional">({giftGiver.length}/15)</span>
+              </label>
               <input
                 id="gift-giver"
                 name="gift-giver"
@@ -405,7 +410,10 @@ export default function App() {
                 onChange={(e) => setGiftGiver(e.target.value)}
               />
 
-              <label htmlFor="previous-gift">What was the gift?</label>
+              <label htmlFor="previous-gift">
+                What was the gift?{" "}
+                <span className="optional">({previousGift.length}/20)</span>
+              </label>
               <input
                 id="previous-gift"
                 name="previous-gift"
